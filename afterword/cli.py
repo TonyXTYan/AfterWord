@@ -397,8 +397,10 @@ def _command_plan(settings_path: Path, scope: str | None, remove: bool, filename
     """What install/uninstall would do with a command file:
     ('write'|'remove'|'leave'|'skip', path)."""
     target = settings_path.parent / "commands" / filename
-    if scope == "local" and not remove:
-        return "skip", target  # .claude/commands is shared with the project; local settings are not
+    if scope == "local" or (scope is None and settings_path.name == "settings.local.json"):
+        # Both local installation and removal must leave project-shared commands alone,
+        # including when the conventional local settings path is supplied explicitly.
+        return "skip", target
     ours = target.is_file() and marker in target.read_text(encoding="utf-8", errors="replace")
     if remove:
         return ("remove" if ours else "leave"), target
